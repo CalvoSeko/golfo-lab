@@ -1,0 +1,10 @@
+# Select a CUDA or CPU wheel for your platform before installing this file.
+torch>=2.10,<3
+transformers==4.57.6
+lm_eval[hf]==0.4.13
+datasets>=4,<4.5
+huggingface_hub>=0.34,<1
+numpy>=2,<3
+pyarrow>=21
+tokenizers>=0.22,<0.23
+safetensors>=0.5

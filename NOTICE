@@ -1,0 +1,19 @@
+Golfo Lab
+An independent research project by CalvoSeko.
+
+This distribution includes material from Parámetro golfo by SpaniSLM
+(now cervanteslabs) and contributors, distributed under Apache License 2.0.
+https://github.com/cervanteslabs/parametro-golfo
+
+Source snapshot
+https://github.com/CalvoSeko/parametro-golfo/tree/6a94f48ee5052eb5c86fb9a5d94b329c6516415d
+
+The baseline trainer, model, resume tests, and tokenizer directory are from
+that snapshot. The fork's trainer includes run isolation, configuration
+checks on resume and shared optimizer construction. The four evaluation
+weights in experimentos/copia/weights.py come from the snapshot's
+evals/bpb_heldout/tools/bpb_ponderado.py. Only the weights are needed here.
+
+See tokenizer/spanislm-16k-baseline/README.md for tokenizer provenance,
+including FineWeb-2 and FineWiki. The training dataset, held-out exam,
+and model checkpoints are not distributed with this project.
