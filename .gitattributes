@@ -3,3 +3,6 @@
 *.lean text eol=lf
 *.json text eol=lf
 *.png binary
+# The L00 run hashed the on-disk Windows copies of these reference files.
+baseline/train.py text eol=crlf
+baseline/model.py text eol=crlf

@@ -1,0 +1,129 @@
+{
+  "arm": "L00",
+  "seed": 101,
+  "decision": "4b1c1a9ea540cd2d0d31d8ad517573127df981c934d0c60780174a9bed9a7946",
+  "recipe": {
+    "model": {
+      "layers": 12,
+      "width": 768,
+      "heads": 12,
+      "mlp": 3072
+    },
+    "params": {
+      "copy64": 97738048,
+      "L00": 97737536,
+      "L07": 97737536
+    },
+    "layers": {
+      "copy64": null,
+      "L00": 0,
+      "L07": 7
+    },
+    "copy_dim": 64,
+    "revision": "afaac338583a34e7437504a26f2bfb12f7424285",
+    "dataset": "rubenfb23/parametro-golfo-train",
+    "tokenizer": "05427ec66211f24c48911cfc0737fce4d4aca58e418d362741202d9639adbb55",
+    "batch": 128,
+    "context": 1000,
+    "micro": 4,
+    "lr": 0.0006,
+    "betas": [
+      0.9,
+      0.95
+    ],
+    "warmup": 0.02,
+    "clip": 1.0,
+    "decay": 0.1,
+    "floor": 0.1,
+    "horizon": 3906,
+    "optimizer": "fused AdamW",
+    "precision": "BF16 autocast",
+    "sdpa": "causal, flash preferred",
+    "device": "NVIDIA GeForce RTX 5060 Laptop GPU",
+    "versions": {
+      "torch": "2.14.1+cu130",
+      "transformers": "4.57.6",
+      "triton": "3.8.0",
+      "pyarrow": "27.0.0",
+      "numpy": "2.5.5",
+      "lm_eval": "0.4.13"
+    },
+    "code": {
+      "run_core": "8f30923268781bdff5050e09911ed7ba3df4991724c215d4af789ab7a6ea6139",
+      "pilot": "c1fd7f6f801252914f072ae59eb85847b7104fa97d3c81e0f2f42d081b24cad3",
+      "panel": "35b58e60c42563b0a1b8642cedc7caacf3a814201f9ad306795ef7021c081164",
+      "prune": "7808b5279c878dd71be00a2f928bcc944f2e4ae69b1a709e35e11da3399a80f3",
+      "transfer_model": "417c062fc6b41dfc56dd840181846f66c92b349c00111233d2f75a83658683c5",
+      "modeling_copia": "1697054ffa11b2693a8595dc288cb72164e95d63ba96badcabaf5afb4be24643",
+      "study": "081889ecd4de6b74a01b54338ad8291afb18232a189cf312749ec5a4dcb64173",
+      "weights": "b8c650433fd8ecd3756e596ff96e8dda6ec667cef34dae10f93d44474ddb8da2"
+    },
+    "reference": "d617123febd65062da218fc455a027720be6fad3e9e9171dfa339bd96daead7f"
+  },
+  "shard": "1d67b287089091adb14c48a472801acd46a59b09dc51af12b0ce28c0feacd766",
+  "compiled": true,
+  "prefix": "12274a57f040f6961f711d51af2088f1dc99fe11177926505956d1e34e4a3013",
+  "steps": 3906,
+  "params_total": 97737536,
+  "params_active": 97737536,
+  "code": {
+    "minigolfo": "2e737bebc73b586e1eb9aeca35f24141d194654db1b7805da5b9273c090093f7",
+    "threeway": "c98b5510094deca40fffb8e63799e34fafd08cf4b9f20a2f2bc7f21394cbf7d4",
+    "export_layout": "4d67a51544c09daa24ee339ea0c8f453d44176004e15b06adf9835b1ffab5f7c",
+    "modeling_layout": "d46cdcfbc8caf6e05a7e89c31a3d38506f71ce5cf3d850c4d79ca666a5363ce1"
+  },
+  "checkpoints": {
+    "ck_010": {
+      "step": 391,
+      "predictions": 50048000,
+      "dense_6nd": 29349409210368000,
+      "pointer_qk": 19237650432000,
+      "subtotal": 29368646860800000,
+      "fraction": 0.097895489536,
+      "ordinary_causal_qk_av": 2616320458752000,
+      "including_ordinary_attention": 31984967319552000
+    },
+    "ck_025": {
+      "step": 976,
+      "predictions": 124928000,
+      "dense_6nd": 73260929384448000,
+      "pointer_qk": 48020324352000,
+      "subtotal": 73308949708800000,
+      "fraction": 0.244363165696,
+      "ordinary_causal_qk_av": 6530764111872000,
+      "including_ordinary_attention": 79839713820672000
+    },
+    "ck_050": {
+      "step": 1953,
+      "predictions": 249984000,
+      "dense_6nd": 146596921196544000,
+      "pointer_qk": 96089849856000,
+      "subtotal": 146693011046400000,
+      "fraction": 0.488976703488,
+      "ordinary_causal_qk_av": 13068219580416000,
+      "including_ordinary_attention": 159761230626816000
+    },
+    "ck_075": {
+      "step": 2930,
+      "predictions": 375040000,
+      "dense_6nd": 219932913008640000,
+      "pointer_qk": 144159375360000,
+      "subtotal": 220077072384000000,
+      "fraction": 0.73359024128,
+      "ordinary_causal_qk_av": 19605675048960000,
+      "including_ordinary_attention": 239682747432960000
+    },
+    "ck_100": {
+      "step": 3906,
+      "predictions": 499968000,
+      "dense_6nd": 293193842393088000,
+      "pointer_qk": 192179699712000,
+      "subtotal": 293386022092800000,
+      "fraction": 0.977953406976,
+      "ordinary_causal_qk_av": 26136439160832000,
+      "including_ordinary_attention": 319522461253632000
+    }
+  },
+  "stopping_rule": "Last full batch of the first 500000 rows within 6ND plus pointer QK.",
+  "counting": "Dense 6ND including tied weights once, plus training pointer QK at 6*64*1001 per target. Ordinary attention QK and AV at causal half cost shown separately. Excludes softmax, elementwise operations, optimizer, evaluation, and prior experiments."
+}
