@@ -221,6 +221,19 @@ class CliEndToEndTests(unittest.TestCase):
             self.assertFalse(res["outcomes"]["round-01-weak"]["advance"])
             self.assertTrue(res["outcomes"]["round-02-branch"]["advance"])
             self.assertEqual(res["ledger_summary"]["cumulative_excluded_items"], 128)
+            root = Path(tmp)
+            config = Path(__file__).resolve().parents[2] / "examples/minigolfo/promotion_rule.json"
+            _, output = _run_cli("propose", str(root/"ledger.jsonl"), "--probes", str(root/"probes.json"),
+                                 "--rule", str(config), "--out", str(root/"next.json"))
+            self.assertEqual(json.loads(output), res["next"])
+            with self.assertRaises(ValueError):
+                _run_cli("propose", str(root/"ledger.jsonl"), "--probes", str(root/"probes.json"),
+                         "--rule", str(root/"probes.json"))
+            for name in res["outcomes"]:
+                folder = root/name
+                _run_cli("stats", str(folder/"measured/scores.json"), "--rule", str(folder/"proposal.json"),
+                         "--json-out", str(root/"replayed.json"))
+                self.assertEqual((root/"replayed.json").read_bytes(), (folder/"decision.json").read_bytes())
 
 
 if __name__ == "__main__":

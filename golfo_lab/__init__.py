@@ -20,6 +20,7 @@ from .hashutil import (
     sha256_file,
     write_json_atomic,
 )
+from .hypotheses import proposal_link, propose_next
 from .ledger import (
     VALID_DECISIONS,
     LedgerEntry,
@@ -71,6 +72,8 @@ __all__ = [
     "parse_certified_output",
     "parse_manifest",
     "persist_immutable",
+    "proposal_link",
+    "propose_next",
     "read_verified_archive",
     "render_bootstrap_script",
     "render_gate_report",

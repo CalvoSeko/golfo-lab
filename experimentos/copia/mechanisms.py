@@ -11,9 +11,12 @@ class Rule:
     factor: int = 1      # bono por un predecesor coincidente
     second: int = 1      # bono adicional si también coincide el anterior
     odds: float = 1.0    # multiplicador de g/(1-g)
+    unmatched: float = 1.0  # sin continuación previa del último token
+    paired: float = 1.0     # con continuación previa de los dos últimos
 
     def __post_init__(self):
-        if not all(math.isfinite(x) and x > 0 for x in (self.factor, self.second, self.odds)):
+        if not all(math.isfinite(x) and x > 0 for x in
+                   (self.factor, self.second, self.odds, self.unmatched, self.paired)):
             raise ValueError("Los multiplicadores deben ser positivos y finitos")
 
 
@@ -46,7 +49,11 @@ def probability(stats, rule):
     v, g, sink, correct, one, hit1, two, hit2 = np.moveaxis(stats, -1, 0)
     extra1, extra2 = rule.factor - 1, rule.factor * (rule.second - 1)
     z = 1 + extra1 * one + extra2 * two
-    g = rule.odds * g / (1 - g + rule.odds * g)
+    # Solo depende del prefijo. Las masas de aciertos contienen el objetivo.
+    odds = rule.odds
+    if rule.unmatched != 1 or rule.paired != 1:
+        odds *= np.where(two > 0, rule.paired, np.where(one > 0, 1., rule.unmatched))
+    g = odds * g / (1 - g + odds * g)
     q = (1 - g + g * sink / z) * v + g * (correct + extra1 * hit1 + extra2 * hit2) / z
     if not np.all(np.isfinite(q) & (q > 0) & (q <= 1 + 1e-6)):
         raise ValueError("Probabilidad inválida en el reproductor")

@@ -1,6 +1,6 @@
 """Offline CPU walkthrough of a two-round Minigolfo autoresearch cycle.
 
-Exercises every harness invariant with zero downloads and zero GPU usage:
+Uses synthetic scores and a dry-run provider to exercise the following steps.
   1. Leak-free stratified panel locking with training-prefix exclusion
   2. AST-closure reproducible bundling with exam firewall (evals/ blocked)
   3. Hardened remote bootstrap generation + dry-run guard heartbeat check
@@ -33,6 +33,10 @@ from golfo_lab import (
     LedgerEntry,
     PromotionRule,
     append_entry,
+    canonical_json,
+    persist_immutable,
+    proposal_link,
+    propose_next,
     check_heartbeat,
     check_ledger,
     collect_bundle,
@@ -132,6 +136,8 @@ def _simulate_remote_archive(
 def run_demo(work_dir: Path) -> dict:
     pools, train_overlap = _synthetic_minigolfo_pools()
     ledger_path = work_dir / "ledger.jsonl"
+    if ledger_path.exists():
+        raise ValueError("This demo already has a ledger. Choose a new --out directory.")
 
     rule_cfg = json.loads((Path(__file__).with_name("promotion_rule.json")).read_text(encoding="utf-8"))
     rule = PromotionRule(
@@ -147,16 +153,19 @@ def run_demo(work_dir: Path) -> dict:
         seed=rule_cfg["seed"],
     )
 
-    rounds = [
-        ("round-01-weak", "Does a tiny uncalibrated bias beat base and rotated placebo?", -0.00018, 0.08),
-        ("round-02-branch", "Does branch-evidence reranking pass the preregistered gate?", -0.00120, 0.11),
-    ]
+    # The probes, effect sizes and costs are synthetic. No real evaluation data is used.
+    probes = {"split": "dev", "by_distance": {"novel": {"count": 90, "bits_saved": -.15},
+                                             "1-8": {"count": 20, "bits_saved": 1.5}}}
+    persist_immutable(work_dir / "probes.json", canonical_json(probes, indent=2))
+    rounds = [("round-01-weak", -0.00018, 0.08), ("round-02-branch", -0.00120, 0.11)]
 
     prior_files: list[Path] = []
     outcomes = {}
 
-    for run_id, question, delta_bpb, cost_usd in rounds:
+    for run_id, delta_bpb, cost_usd in rounds:
         rdir = work_dir / run_id
+        plan = propose_next(load_ledger(ledger_path), [probes], promotion_rule=rule_cfg)
+        persist_immutable(rdir / "proposal.json", canonical_json(plan, indent=2))
         prior = load_digests(prior_files) if prior_files else set()
 
         # 1. Lock strictly unseen stratified panels (4 items/cell x 8 cells x 2 pools = 64 items)
@@ -193,6 +202,7 @@ def run_demo(work_dir: Path) -> dict:
             package_prefix="experimentos.copia",
             extra_files={
                 "tokenizer/spanislm-16k-baseline/tokenizer.json": "tokenizer/spanislm-16k-baseline/tokenizer.json",
+                "proposal.json": rdir / "proposal.json",
                 "expected.json": rdir / "lock/expected.json",
                 "excluded.json": rdir / "lock/excluded.json",
             },
@@ -243,11 +253,13 @@ def run_demo(work_dir: Path) -> dict:
             rows,
             rule,
             arms=("base", "candidate", "rotated"),
-            group_weights=MINIGOLFO_WEIGHTS,
-            strata_keys=("panel", "source"),
+            # Match the group summation order in the canonical proposal JSON.
+            group_weights=dict(sorted(rule_cfg["group_weights"].items())),
+            strata_keys=tuple(rule_cfg["strata_keys"]),
             arm_column_suffix="_full",
             slices=slices,
         )
+        persist_immutable(rdir / "decision.json", canonical_json(analysis, indent=2))
         report_md = render_gate_report(
             analysis,
             title=f"{run_id}: {rule_cfg['title']}",
@@ -263,7 +275,8 @@ def run_demo(work_dir: Path) -> dict:
             ledger_path,
             LedgerEntry(
                 run_id=run_id,
-                question=question,
+                question=plan["question"],
+                hypothesis=proposal_link(plan),
                 decision="promoted" if analysis["advance"] else "rejected",
                 bundle_sha256=bundle_info["archive_sha256"],
                 result_sha256=imported["archive_sha256"],
@@ -287,7 +300,10 @@ def run_demo(work_dir: Path) -> dict:
     summary = check_ledger(entries)
     ledger_md = render_ledger_markdown(entries, title="Minigolfo Offline Demo Ledger")
     (work_dir / "ledger.md").write_text(ledger_md, encoding="utf-8")
-    return {"outcomes": outcomes, "ledger_summary": summary, "ledger_markdown": ledger_md}
+    next_plan = propose_next(entries, [probes], promotion_rule=rule_cfg)
+    persist_immutable(work_dir / "next.json", canonical_json(next_plan, indent=2))
+    return {"outcomes": outcomes, "ledger_summary": summary, "ledger_markdown": ledger_md,
+            "next": next_plan}
 
 
 def main() -> int:
@@ -305,7 +321,11 @@ def main() -> int:
     assert res["outcomes"]["round-01-weak"]["advance"] is False
     assert res["outcomes"]["round-02-branch"]["advance"] is True
     assert res["ledger_summary"]["cumulative_excluded_items"] == 128
+    assert res["next"]["parent_run"] == "round-02-branch"
+    assert res["next"]["control"]["unmatched"] == .8
+    print("Synthetic scores and costs. No GPU was used.")
     print(res["ledger_markdown"])
+    print(res["next"]["question"])
     print("Minigolfo two-round offline demo passed.")
     return 0
 

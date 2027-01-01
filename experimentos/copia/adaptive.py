@@ -26,9 +26,10 @@ def _prior_p(p, q, reset, h):
 
 
 @torch.inference_mode()
-def adaptive_log_probs(model, ids, *, factor=1, second=1, odds=1., denominator=1024):
+def adaptive_log_probs(model, ids, *, factor=1, second=1, odds=1., unmatched=1., paired=1.,
+                       denominator=1024):
     """Log-probabilidades [B,T,V] del siguiente token, con reinicio por fila y EOS."""
-    if not all(math.isfinite(x) and x > 0 for x in (factor, second, odds)):
+    if not all(math.isfinite(x) and x > 0 for x in (factor, second, odds, unmatched, paired)):
         raise ValueError("Los multiplicadores deben ser positivos y finitos")
     if not math.isfinite(denominator) or denominator < 2:
         raise ValueError("La probabilidad de cambio debe estar en (0, 1/2]")
@@ -43,10 +44,17 @@ def adaptive_log_probs(model, ids, *, factor=1, second=1, odds=1., denominator=1
     match = (ids[:, :, None] == ids[:, None, :-1]) & ~eos[:, None, :-1]
     b = a.clone()
     b[:, :, 2:] *= 1 + (factor - 1) * match.float()
-    if second != 1:
+    if second != 1 or paired != 1:
         pair = match[:, 1:, 1:] & match[:, :-1, :-1]
         b[:, 1:, 3:] *= 1 + (second - 1) * pair.float()
     b /= b.sum(-1, keepdim=True)
+    if unmatched != 1 or paired != 1:
+        # La atención original ya enmascara futuro, relleno y otros documentos.
+        one = ((a[:, :, 2:] > 0) & match).any(-1)
+        odds = torch.where(one, odds, odds * unmatched)
+        if paired != 1:
+            two = ((a[:, 1:, 3:] > 0) & pair).any(-1)
+            odds[:, 1:] *= torch.where(two, paired, 1.)
     gq = odds * g / (1 - g + odds * g)
 
     # El token ids[t+1] actualiza la mezcla desde la posición t+1 en adelante.

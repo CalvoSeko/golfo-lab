@@ -12,7 +12,8 @@ from typing import Any
 
 from .certify import certify_lean
 from .guard import GuardError, check_heartbeat, main as guard_main
-from .hashutil import write_json_atomic
+from .hashutil import canonical_json, persist_immutable, write_json_atomic
+from .hypotheses import proposal_link, propose_next
 from .ledger import LedgerEntry, append_entry, check_ledger, load_ledger, render_ledger_markdown
 from .lock import load_digests, load_records, lock_panels, verify_lock
 from .pack import collect_bundle, load_pack_config, verify_bundle, write_bundle
@@ -198,6 +199,9 @@ def _cmd_stats(args: argparse.Namespace) -> int:
     payload = json.loads(args.scores.read_text(encoding="utf-8"))
     rows = payload["rows"] if isinstance(payload, dict) else payload
     cfg = json.loads(args.rule.read_text(encoding="utf-8"))
+    if "proposal_sha256" in cfg or "schema" in cfg and cfg.get("status") == "stop":
+        proposal_link(cfg)
+        cfg = cfg["promotion_rule"]
     rule = PromotionRule(
         primary_arm=cfg["primary_arm"],
         references=cfg["references"],
@@ -246,12 +250,37 @@ def _cmd_stats(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_propose(args: argparse.Namespace) -> int:
+    if not args.ledger.is_file():
+        raise ValueError("Expected an existing ledger. Use an empty JSONL file for a new campaign.")
+    probes = [json.loads(p.read_text(encoding="utf-8")) for p in args.probes]
+    rule = None
+    if args.rule is not None:
+        rule = json.loads(args.rule.read_text(encoding="utf-8"))
+        if not isinstance(rule, dict) or not all(rule.get(k) for k in (
+            "primary_arm", "references", "arms", "group_weights"
+        )):
+            raise ValueError("Expected a stats rule with a primary arm, references, arms and group weights")
+    result = propose_next(load_ledger(args.ledger), probes, model=args.model, promotion_rule=rule)
+    data = canonical_json(result, indent=2)
+    if args.out:
+        persist_immutable(args.out, data)
+    print(data.decode("utf-8"), end="")
+    return 0
+
+
 def _cmd_ledger(args: argparse.Namespace) -> int:
     if args.ledger_cmd == "record":
+        link = None
+        if args.proposal:
+            plan = json.loads(args.proposal.read_text(encoding="utf-8"))
+            link = proposal_link(plan)
+            args.question = plan["question"]
         ci = tuple(args.ci) if args.ci else None
         entry = LedgerEntry(
             run_id=args.run_id,
             question=args.question,
+            hypothesis=link,
             decision=args.decision,
             protocol_path=args.protocol,
             bundle_sha256=args.bundle_sha256,
@@ -432,12 +461,22 @@ def build_parser() -> argparse.ArgumentParser:
     p_stats.add_argument("--report-out", type=Path, default=None)
     p_stats.set_defaults(func=_cmd_stats)
 
+    p_next = sub.add_parser("propose", help="Propose one copy64 experiment from development probes and history.")
+    p_next.add_argument("ledger", type=Path, help="Campaign ledger JSONL")
+    p_next.add_argument("--probes", type=Path, nargs="+", required=True, help="Development metrics JSON files")
+    p_next.add_argument("--model", help="Optional local Ollama model to choose among supported changes")
+    p_next.add_argument("--rule", type=Path, help="Seal this stats rule instead of the two-arm copy64 default")
+    p_next.add_argument("--out", type=Path, help="Seal the proposal in a JSON file")
+    p_next.set_defaults(func=_cmd_propose)
+
     p_led = sub.add_parser("ledger", help="Manage the append-only experiment ledger.")
     led_sub = p_led.add_subparsers(dest="ledger_cmd", required=True)
     p_lr = led_sub.add_parser("record", help="Append a validated run record.")
     p_lr.add_argument("file", type=Path)
     p_lr.add_argument("--run-id", required=True)
-    p_lr.add_argument("--question", required=True)
+    source = p_lr.add_mutually_exclusive_group(required=True)
+    source.add_argument("--question")
+    source.add_argument("--proposal", type=Path, help="Use the question and rule from a sealed proposal")
     p_lr.add_argument("--decision", required=True)
     p_lr.add_argument("--protocol", default=None)
     p_lr.add_argument("--bundle-sha256", default=None)

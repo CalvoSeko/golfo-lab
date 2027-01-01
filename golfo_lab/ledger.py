@@ -34,9 +34,12 @@ class LedgerEntry:
     added_training_flops: float = 0.0
     cost_usd: float | None = None
     notes: str = ""
+    hypothesis: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         raw = asdict(self)
+        if self.hypothesis is None:
+            del raw["hypothesis"]
         if not raw["timestamp_utc"]:
             raw["timestamp_utc"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         if raw["ci_95"] is not None:
@@ -62,6 +65,12 @@ def validate_entry(entry: dict[str, Any]) -> None:
             f"Invalid decision {entry.get('decision')!r} in {entry['run_id']!r}; "
             f"expected one of {sorted(VALID_DECISIONS)}"
         )
+    link = entry.get("hypothesis")
+    if link is not None:
+        if (not isinstance(link, dict) or not isinstance(link.get("schema"), str)
+                or not isinstance(link.get("candidate"), dict) or not link.get("proposal_sha256")):
+            raise ValueError("Invalid hypothesis link")
+        _validate_sha256(link["proposal_sha256"], "proposal_sha256")
     _validate_sha256(entry.get("bundle_sha256"), "bundle_sha256")
     _validate_sha256(entry.get("result_sha256"), "result_sha256")
     for int_field in ("prior_excluded", "panel_items"):
@@ -183,6 +192,8 @@ def render_ledger_markdown(
         lines.append(f"### `{e['run_id']}` ({e['decision']})")
         lines.append("")
         lines.append(f"- **Question:** {e['question']}")
+        if e.get("hypothesis"):
+            lines.append(f"- Proposal SHA-256 `{e['hypothesis']['proposal_sha256']}`")
         if e.get("protocol_path"):
             lines.append(f"- **Protocol:** `{e['protocol_path']}`")
         if e.get("bundle_sha256"):

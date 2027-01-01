@@ -70,7 +70,7 @@ class Search(unittest.TestCase):
             call.assert_called_once_with(x)
         p = probability(stats, Rule())
         np.testing.assert_allclose(-np.log(p), net.token_losses(x, y)[0].numpy().T, atol=1e-6)
-        for name, rule in RULES.items():
+        for name, rule in {**RULES, "context": Rule(4, 2, .5, .25, 4.)}.items():
             with self.subTest(name=name):
                 out = replay(p, probability(stats, rule), np.array([10, 11]), np.array([10, 5]), [512])
                 full = adaptive_log_probs(net, x, **asdict(rule), denominator=512)

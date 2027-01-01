@@ -30,6 +30,6 @@
 ## Standards for experiments and worked examples
 
 - Check prior work and existing implementations first. Link relevant sources, explain what changed, and include the simplest matched negative or placebo control.
-- Lock the evaluation panel and promotion rule **before** scoring. Once a panel guides a design choice, append its digests to `excluded.json` and use a fresh panel to confirm.
+- Lock the evaluation panel and promotion rule **before** scoring. For the [next lock](docs/harness.md#lock-a-fresh-panel), supply both the previous `excluded.json` and `expected.json`. Keep the original manifests unchanged.
 - For Lean 4 proof gates, check axioms via `golfo-lab certify` and explicitly document assumptions left to numerical tests.
 - Keep raw text samples, model weights, credentials, personal paths, billing records, and `resultados/` folders out of commits. Share aggregate statistics, hashes, and reproducible commands.

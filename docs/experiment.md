@@ -2,6 +2,8 @@
 
 We tested whether a language model should lean more heavily on earlier text when the previous one or two tokens repeat. On 1,024 validation documents the largest improvement came from the copy rule itself. Allowing the preferred rule to change within a document improved the score further.
 
+This was a fixed search over 27 candidates on one trained checkpoint. The [harness walkthrough](../examples/minigolfo/README.md) shows a separate workflow that proposes one change at a time from development probes and a ledger. Its demo scores and CPU measurements are independent of this table.
+
 ## What changed
 
 One 12-layer Transformer produces a distribution over 16,384 tokens, a copy gate and attention to earlier positions. The original prediction P sends the gate's unused attention mass back to the vocabulary. The alternative Q multiplies attention at selected positions and normalizes again, including that fallback. Both predictors sum the mass of repeated occurrences of a token.
@@ -43,13 +45,13 @@ The validation panel contains 128 documents per language and source combination.
 | Basque | 1.937853 | 1.926703 | −0.011150 |
 | **Weighted** | **1.669222** | **1.660044** | **−0.009178** |
 
-Against the best matched control, a Bayesian mixture with the same bonuses and h = 0, the difference was −0.001527 BPB. The paired 95% interval was [−0.001681, −0.001387]. The bootstrap used 10,000 resamples within each language and source, with the same documents drawn for each predictor. It captures uncertainty across documents for one checkpoint. A replication should use additional training seeds and reserve new validation documents for further design changes.
+The paired 95% interval against the original model was [−0.010391, −0.008150] BPB. The two-token bonus alone scored 1.663258 BPB. The best matched control, a Bayesian mixture with the same bonuses and h = 0, scored 1.661571 BPB. The adaptive mixture improved on it by 0.001527 BPB. The paired 95% interval was [−0.001681, −0.001387]. The bootstrap used 10,000 resamples within each language and source, with the same documents drawn for each predictor. It captures uncertainty across documents for one checkpoint. A replication should use additional training seeds and reserve new validation documents for further design changes.
 
 ## Reproduction limits
 
 The [original study](../experimentos/copia/rendimiento.md) used seed 202, 256 updates at 128,000 prediction targets each, BF16, microbatches of four, compiled training and a preference for FlashAttention. It ran on an RTX 5060 Laptop GPU. Training used the first 32,768 rows of the published shard. The checkpoint had 97,738,048 parameters. Its safetensors file had SHA-256 `9f0a9329ca89ee503840cffbdec80b1ebf84656645188009144ad569bad232f2`.
 
-The [quickstart](../README.md#train-a-checkpoint-and-search) gives a shorter way to create a compatible checkpoint using eager training. It uses a different execution path and microbatch size. Exact numerical reproduction of the table is not guaranteed. The original weights and validation documents are excluded from this repository.
+The [checkpoint recipe](../README.md#train-a-checkpoint-and-search) creates a compatible checkpoint using eager training. It uses a different execution path and microbatch size. Exact numerical reproduction of the table is not guaranteed. The original weights and validation documents are excluded from this repository.
 
 The frozen search needed one Transformer pass per batch to extract the statistics. This took 68.1 seconds and peaked at 663 MiB of PyTorch-allocated GPU memory, excluding model setup, CPU scoring and separate verification. The full-vocabulary implementation agreed with cached replay to within 0.000001 in log probability over 12 development windows. Both the diagrams and CPU example use an invented sentence.
 

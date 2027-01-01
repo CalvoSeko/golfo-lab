@@ -207,8 +207,10 @@ def train(folder, plan, arm, seed, rows, panels, tokenizer):
                 records = evaluate(net, docs, micro)
                 write_json(ck/f"{name}.json", records)
                 check["scores"][name] = aggregate(records)
-            if plan["stage"] != "checkpoint":
-                check["diagnostics"] = inspect_model(net, next(iter(panels.values())))
+            if "dev" in panels or "smoke" in panels:
+                panel = "dev" if "dev" in panels else "smoke"
+                check["diagnostics"] = inspect_model(net, panels[panel])
+                check["diagnostics"].update(split=panel, arm=arm)
             check["eval_peak_bytes"] = torch.cuda.max_memory_allocated()
             checks.append(check)
             write_json(ck/"metrics.json", check)

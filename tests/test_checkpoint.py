@@ -29,7 +29,8 @@ class Checkpoint(unittest.TestCase):
 
     def test_export_and_search(self):
         # Usar el tokenizador real y un modelo diminuto en CPU, sin entrenar ni descargar datos.
-        dev = [Document(lang, "web", lang, 12, 0, [4, 5, 4]) for lang in search.PESOS]
+        dev = [Document(lang, src, lang + src, 12, 0, [4, 5, 4])
+               for lang in search.PESOS for src in ("web", "wiki")]
         validation = [Document("es", "web", "new", 10, 0, [7, 8])]
         confirm = [Document("es", "web", "old", 10, 0, [2, 3])]
         samples = {PANELS["dev"]: dev, search.SPLITS["validation"]: validation,
@@ -61,6 +62,8 @@ class Checkpoint(unittest.TestCase):
                 docs, stored = search.prepare(ck)
                 self.assertEqual(docs, {"dev": dev, "validation": validation})
                 self.assertEqual(stored["tokens"], study.BATCH_TOKENS)
+                self.assertEqual(stored["diagnostics"]["split"], "dev")
+                self.assertEqual(set(stored["diagnostics"]["by_distance"]), {"novel", "1-8"})
                 self.assertGreater(stored["scores"]["dev"]["all"]["weighted_bpb"], 0)
                 samples[PANELS["confirm"]] = validation
                 with self.assertRaisesRegex(ValueError, "otro panel"):

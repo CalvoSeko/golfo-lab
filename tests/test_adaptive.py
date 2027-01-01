@@ -64,7 +64,7 @@ class Adaptive(unittest.TestCase):
 
     def test_prefijos_e_identidad(self):
         torch.testing.assert_close(adaptive_log_probs(self.net, self.ids), self.net(self.ids).logits)
-        params = dict(factor=8, second=16, odds=2.)
+        params = dict(factor=8, second=16, odds=2., unmatched=.5, paired=4.)
         full = adaptive_log_probs(self.net, self.ids, **params)
         for n in (1, 2, 7, 8, 11):
             prefix = adaptive_log_probs(self.net, self.ids[:, :n], **params)
