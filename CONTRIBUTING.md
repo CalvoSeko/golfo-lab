@@ -1,19 +1,35 @@
 # Contributing to Golfo Lab
 
-Start with the [CPU checks](README.md#setup). A new mechanism should have a small
-test that works offline. Include the exact command, any new dependency, and the
-scientific question behind a change.
+## Before opening a pull request
 
-For a new experiment, first check prior work and existing implementations. Link the
-relevant source, explain the difference, and name the simplest matching control.
-Keep the training prefix fixed across arms. Choose the decision rule before scoring
-a new validation panel. Once its outcomes have guided a design choice, use a fresh
-panel to confirm that choice.
+1. **Run the fast CPU harness tests** (no GPU or downloads required):
 
-For a change to the adaptive filter, compare the implementation against a small
-independent reference and check normalization, causal prefixes and overlap. Run
-Lean and identify any assumptions that the proof leaves to numerical tests.
+   ```bash
+   python -m unittest discover -s tests/harness -v
+   python examples/minigolfo/demo_cycle.py
+   ```
 
-Keep raw samples, weights, credentials, personal paths and output folders out of
-commits. Share aggregate statistics and reproducible commands. Pull requests
-should describe the result, limitations and tests in a few sentences.
+2. **Run the privacy and secret scan**:
+
+   ```bash
+   python -m golfo_lab doctor .
+   ```
+
+3. If you touch PyTorch models or Minigolfo experiments under `experimentos/copia/`, also run the model test suite:
+
+   ```bash
+   python -m unittest discover -s tests -v
+   ```
+
+## Standards for harness modules (`golfo_lab/`)
+
+- Keep the core harness **pure Python 3.11+ standard library** (any third-party acceleration such as NumPy must be optional with a tested stdlib fallback).
+- Preserve all security and reproducibility invariants: deterministic manifests, `allow_nan=False` canonical JSON, immutable writes for sealed artifacts, allowlist-only tar extraction, and credential isolation (`CONTAINER_API_KEY` never exposed to workloads).
+- Every new feature, cloud provider adapter, or CLI subcommand needs offline unit tests covering both success and failure/rejection paths.
+
+## Standards for experiments and worked examples
+
+- Check prior work and existing implementations first. Link relevant sources, explain what changed, and include the simplest matched negative or placebo control.
+- Lock the evaluation panel and promotion rule **before** scoring. Once a panel guides a design choice, append its digests to `excluded.json` and use a fresh panel to confirm.
+- For Lean 4 proof gates, check axioms via `golfo-lab certify` and explicitly document assumptions left to numerical tests.
+- Keep raw text samples, model weights, credentials, personal paths, billing records, and `resultados/` folders out of commits. Share aggregate statistics, hashes, and reproducible commands.

@@ -1,0 +1,40 @@
+{
+  "title": "Minigolfo Paired Candidate Gate",
+  "metric_label": "Weighted BPB",
+  "primary_arm": "candidate",
+  "arms": ["base", "candidate", "rotated"],
+  "references": {
+    "base": 0.0005,
+    "rotated": 0.0001
+  },
+  "lower_is_better": true,
+  "require_ci_excludes_zero": true,
+  "required_all_slices": ["panel:a", "panel:b"],
+  "primary_reference": "base",
+  "primary_min_groups_improved": 3,
+  "primary_no_regression_slices": ["source:web", "source:wiki"],
+  "group_key": "lang",
+  "group_weights": {
+    "es": 0.4,
+    "ca": 0.2,
+    "gl": 0.2,
+    "eu": 0.2
+  },
+  "strata_keys": ["panel", "source"],
+  "slice_by_field": ["panel", "source"],
+  "denominator_key": "nbytes",
+  "arm_column_suffix": "_full",
+  "draws": 2000,
+  "seed": 101,
+  "arm_labels": {
+    "base": "Frozen base",
+    "candidate": "Candidate intervention",
+    "rotated": "Rotated negative control"
+  },
+  "group_labels": {
+    "es": "Spanish",
+    "ca": "Catalan",
+    "gl": "Galician",
+    "eu": "Basque"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "root": "../..",
+  "package_prefix": "experimentos.copia",
+  "entry_modules": [
+    "example"
+  ],
+  "extra_files": {
+    "tokenizer/spanislm-16k-baseline/tokenizer.json": "tokenizer/spanislm-16k-baseline/tokenizer.json",
+    "tokenizer/spanislm-16k-baseline/verify.py": "tokenizer/spanislm-16k-baseline/verify.py",
+    "LICENSE": "LICENSE",
+    "NOTICE": "NOTICE"
+  },
+  "pinned_hashes": {
+    "tokenizer/spanislm-16k-baseline/tokenizer.json": "05427ec66211f24c48911cfc0737fce4d4aca58e418d362741202d9639adbb55"
+  },
+  "forbidden_prefixes": [
+    "evals/"
+  ]
+}

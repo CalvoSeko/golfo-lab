@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  harness-stdlib:
+    name: Harness stdlib (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Run zero-dependency harness unit tests
+        run: python -B -m unittest discover -s tests/harness -v
+      - name: Install package editable (no external deps)
+        run: python -m pip install --no-build-isolation --no-deps -e .
+      - name: Smoke-test CLI and worked example
+        run: |
+          golfo-lab --help
+          python -B examples/minigolfo/demo_cycle.py
+          golfo-lab pack --config examples/minigolfo/bundle_example.json --out resultados/ci-bundle
+          golfo-lab pack-verify resultados/ci-bundle/input.tar.gz --forbid evals/
+      - name: Run repository privacy and secret hygiene scan
+        run: golfo-lab doctor .
+
+  harness-numpy:
+    name: Harness with NumPy acceleration (ubuntu-latest, Python 3.12)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install with fast extra
+        run: python -m pip install -e ".[fast]"
+      - name: Run harness tests with NumPy
+        run: python -B -m unittest discover -s tests/harness -v
+      - name: Run Minigolfo worked example
+        run: python -B examples/minigolfo/demo_cycle.py

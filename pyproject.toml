@@ -1,0 +1,64 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "golfo-lab"
+version = "0.2.0"
+description = "Reproducible autoresearch and ML experimentation harness with leak-free panels, exam-firewalled bundling, GPU budget guards, and paired promotion gates."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.11"
+authors = [
+  { name = "CalvoSeko" },
+]
+keywords = [
+  "machine-learning",
+  "reproducibility",
+  "experimentation",
+  "autoresearch",
+  "bootstrap",
+  "lean4",
+  "gpu",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Science/Research",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = []
+
+[project.optional-dependencies]
+fast = [
+  "numpy>=2,<3",
+]
+torch = [
+  "torch>=2.10,<3",
+  "transformers==4.57.6",
+  "lm_eval[hf]==0.4.13",
+  "datasets>=4,<4.5",
+  "huggingface_hub>=0.34,<1",
+  "numpy>=2,<3",
+  "pyarrow>=21",
+  "tokenizers>=0.22,<0.23",
+  "safetensors>=0.5",
+]
+dev = [
+  "numpy>=2,<3",
+]
+
+[project.scripts]
+golfo-lab = "golfo_lab.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/CalvoSeko/golfo-lab"
+Repository = "https://github.com/CalvoSeko/golfo-lab"
+Issues = "https://github.com/CalvoSeko/golfo-lab/issues"
+
+[tool.setuptools.packages.find]
+include = ["golfo_lab*"]
